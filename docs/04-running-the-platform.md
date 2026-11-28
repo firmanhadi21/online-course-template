@@ -59,7 +59,7 @@ Clerk keeps the sign-in accounts; the local `users` table links to them by Clerk
 If you created your repo from the template, pull improvements by adding the template as a second remote:
 
 ```bash
-git remote add template https://github.com/<template-owner>/course-platform-template.git
+git remote add template https://github.com/firmanhadi21/online-course-template.git
 git fetch template
 git merge template/main      # resolve conflicts, usually only in site.config.ts and your locale edits
 pnpm install && pnpm db:push && pnpm check

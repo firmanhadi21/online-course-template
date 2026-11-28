@@ -1,4 +1,4 @@
-# Course Platform Template
+# Online Course Template
 
 An open-source platform for running your own online courses: video lessons, quizzes, progress tracking, a paid
 **Learning Pass** that unlocks exclusive courses, workshops and webinars, a blog, a creator dashboard and admin tools.

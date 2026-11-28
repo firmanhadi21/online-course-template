@@ -16,7 +16,7 @@ working, one example course, and you as the admin. Payments, email and Discord a
 
 ## Step 1 — Copy the template
 
-1. On GitHub, open the template repository and click **Use this template → Create a new repository**. Give it your
+1. Open [github.com/firmanhadi21/online-course-template](https://github.com/firmanhadi21/online-course-template) and click **Use this template → Create a new repository**. Give it your
    own name (for example `my-courses`). Private or public, either works.
 2. In Replit, choose **Create Repl → Import from GitHub** and pick your new repository.
    Replit reads `.replit` and sets up Node.js 24 and PostgreSQL.
