@@ -22,3 +22,4 @@ Mulailah dari **01**: panduan ini membawa Anda dari nol sampai situs kursus onli
 | [07 Panduan developer](07-developer-guide.md) | Arsitektur, peta repository, menambah endpoint/halaman/tabel, tes |
 | [08 Deploy di server sendiri](08-own-server.md) | VPS dengan PostgreSQL, systemd, dan Caddy (HTTPS); pembaruan dan backup |
 | [09 Pemecahan masalah](09-troubleshooting.md) | Gejala dan solusi untuk masalah saat start, login, pembayaran, email, Discord, unggahan |
+| [10 Video panduan](10-videos.md) | Rekaman layar di sigro.id: tur pelajar, membuat kursus, alat admin |

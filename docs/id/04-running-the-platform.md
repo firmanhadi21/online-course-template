@@ -8,6 +8,13 @@ nav_order: 4
 
 > 🇬🇧 [English](../04-running-the-platform.md)
 
+<video controls preload="metadata" width="100%" poster="../assets/videos/3-alat-admin.jpg">
+  <source src="../assets/videos/3-alat-admin.mp4" type="video/mp4">
+  <a href="../assets/videos/3-alat-admin.mp4">▶ Tonton video (MP4)</a>
+</video>
+
+*Video (0:56): alat admin di sigro.id. Video lain di [10 Video panduan](10-videos.md).*
+
 ## Peran
 
 | Peran | Bisa | Cara mendapatkannya |

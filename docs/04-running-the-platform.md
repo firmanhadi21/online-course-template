@@ -8,6 +8,13 @@ nav_order: 4
 
 > 🇮🇩 [Bahasa Indonesia](id/04-running-the-platform.md)
 
+<video controls preload="metadata" width="100%" poster="assets/videos/3-alat-admin.jpg">
+  <source src="assets/videos/3-alat-admin.mp4" type="video/mp4">
+  <a href="assets/videos/3-alat-admin.mp4">▶ Watch the video (MP4)</a>
+</video>
+
+*Video (0:56, Indonesian narration): the admin tools on sigro.id. More in [10 Video guides](10-videos.md).*
+
 ## Roles
 
 | Role | Can | How someone gets it |

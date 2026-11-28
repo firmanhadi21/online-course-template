@@ -22,3 +22,4 @@ Start with **01**: it takes you from nothing to a live course site.
 | [07 Developer guide](07-developer-guide.md) | Architecture, repository map, adding endpoints/pages/tables, tests |
 | [08 Deploy on your own server](08-own-server.md) | VPS with PostgreSQL, systemd and Caddy (HTTPS); updates and backups |
 | [09 Troubleshooting](09-troubleshooting.md) | Symptoms and fixes for start-up, sign-in, payments, email, Discord, uploads |
+| [10 Video guides](10-videos.md) | Screen recordings on sigro.id (Indonesian narration): learner tour, creating a course, admin tools |

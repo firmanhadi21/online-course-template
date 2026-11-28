@@ -8,6 +8,13 @@ nav_order: 3
 
 > 🇬🇧 [English](../03-creating-courses.md)
 
+<video controls preload="metadata" width="100%" poster="../assets/videos/2-membuat-kursus.jpg">
+  <source src="../assets/videos/2-membuat-kursus.mp4" type="video/mp4">
+  <a href="../assets/videos/2-membuat-kursus.mp4">▶ Tonton video (MP4)</a>
+</video>
+
+*Video (1:17): membuat kursus di sigro.id. Video lain di [10 Video panduan](10-videos.md).*
+
 Semua pekerjaan dilakukan di browser, di **ruang kerja kreator** (`/creator`). Anda memerlukan akun kreator atau
 admin: email Anda tercantum di `LEARNING_CONTENT_ADMIN_EMAILS` / `PLATFORM_ADMIN_EMAILS`, atau Anda diberi peran
 *Kreator* di **Admin → Pengguna**.

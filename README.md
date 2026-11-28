@@ -69,7 +69,7 @@ is set.
 
 Step-by-step guides are in [`docs/`](docs/README.md): a [quick deployment tutorial](docs/01-quick-deploy.md),
 configuration, creating courses, running the platform, integrations, languages, developer guide, deploying on your
-own server, and troubleshooting.
+own server, troubleshooting, and [video guides](docs/10-videos.md) recorded on sigro.id.
 
 ## Optional features
 

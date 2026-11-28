@@ -69,7 +69,7 @@ Resend jika `RESEND_API_KEY` diisi.
 
 Panduan langkah demi langkah ada di [`docs/id/`](docs/id/README.md): [tutorial deploy cepat](docs/id/01-quick-deploy.md),
 konfigurasi, membuat kursus, mengelola platform, integrasi, bahasa, panduan developer, deploy di server sendiri, dan
-pemecahan masalah.
+pemecahan masalah, serta [video panduan](docs/id/10-videos.md) yang direkam di sigro.id.
 
 ## Fitur opsional
 

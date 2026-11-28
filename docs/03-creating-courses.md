@@ -8,6 +8,13 @@ nav_order: 3
 
 > 🇮🇩 [Bahasa Indonesia](id/03-creating-courses.md)
 
+<video controls preload="metadata" width="100%" poster="assets/videos/2-membuat-kursus.jpg">
+  <source src="assets/videos/2-membuat-kursus.mp4" type="video/mp4">
+  <a href="assets/videos/2-membuat-kursus.mp4">▶ Watch the video (MP4)</a>
+</video>
+
+*Video (1:17, Indonesian narration): building a course on sigro.id. More in [10 Video guides](10-videos.md).*
+
 Everything is done in the browser, in the **creator workspace** (`/creator`). You need a creator or admin account:
 your email in `LEARNING_CONTENT_ADMIN_EMAILS` / `PLATFORM_ADMIN_EMAILS`, or the *Creator* role given in
 **Admin → Users**.
