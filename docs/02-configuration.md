@@ -1,4 +1,12 @@
+---
+title: "Configuration"
+parent: "English"
+nav_order: 2
+---
+
 # Configuration
+
+> 🇮🇩 [Bahasa Indonesia](id/02-configuration.md)
 
 Two places, with a strict split:
 
@@ -34,7 +42,7 @@ Prices are enforced by the server: changing them in the browser does nothing.
 
 ## Environment variables
 
-Full list with comments: [`.env.example`](../.env.example). Summary:
+Full list with comments: [`.env.example`](https://github.com/firmanhadi21/online-course-template/blob/main/.env.example). Summary:
 
 ### Required
 

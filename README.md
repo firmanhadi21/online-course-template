@@ -1,5 +1,7 @@
 # Online Course Template
 
+> 🇮🇩 [Bahasa Indonesia](README.id.md) · 📖 Documentation site: [https://firmanhadi21.github.io/online-course-template](https://firmanhadi21.github.io/online-course-template/)
+
 An open-source platform for running your own online courses: video lessons, quizzes, progress tracking, a paid
 **Learning Pass** that unlocks exclusive courses, workshops and webinars, a blog, a creator dashboard and admin tools.
 The interface ships in **Bahasa Indonesia and English**.

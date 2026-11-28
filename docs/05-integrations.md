@@ -1,4 +1,12 @@
+---
+title: "Payments, email and Discord"
+parent: "English"
+nav_order: 5
+---
+
 # Payments, email and Discord
+
+> 🇮🇩 [Bahasa Indonesia](id/05-integrations.md)
 
 All three are optional. Each one is off until its environment variables are set, and the platform keeps working
 without it. Check what the server sees at `/api/config/features`.

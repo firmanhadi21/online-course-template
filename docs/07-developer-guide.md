@@ -1,4 +1,12 @@
+---
+title: "Developer guide"
+parent: "English"
+nav_order: 7
+---
+
 # Developer guide
+
+> 🇮🇩 [Bahasa Indonesia](id/07-developer-guide.md)
 
 ## Architecture
 

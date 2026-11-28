@@ -1,4 +1,12 @@
+---
+title: "Languages"
+parent: "English"
+nav_order: 6
+---
+
 # Languages
+
+> 🇮🇩 [Bahasa Indonesia](id/06-languages.md)
 
 The interface ships in **Bahasa Indonesia** (`id`, the reference) and **English** (`en`).
 

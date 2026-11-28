@@ -100,9 +100,9 @@ const course = {
           summary: "Create a course, add modules and lessons, and publish it.",
           content:
             "<ol><li>Sign in with an email listed in <code>LEARNING_CONTENT_ADMIN_EMAILS</code>.</li>" +
-            "<li>Open <em>Creator</em> in the navigation bar and choose <em>New course</em>.</li>" +
+            "<li>Open <em>Creator</em> in the navigation bar and choose <em>New draft</em>.</li>" +
             "<li>Add modules and lessons; paste a YouTube link to show a video above the lesson text.</li>" +
-            "<li>Save as draft, preview, then publish.</li></ol>",
+            "<li>Save changes (the course stays a draft), check it, then publish.</li></ol>",
         },
         {
           slug: "make-it-yours",

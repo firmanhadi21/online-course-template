@@ -1,4 +1,12 @@
+---
+title: "Running the platform"
+parent: "English"
+nav_order: 4
+---
+
 # Running the platform
+
+> 🇮🇩 [Bahasa Indonesia](id/04-running-the-platform.md)
 
 ## Roles
 

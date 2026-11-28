@@ -1,4 +1,12 @@
+---
+title: "Troubleshooting"
+parent: "English"
+nav_order: 9
+---
+
 # Troubleshooting
+
+> 🇮🇩 [Bahasa Indonesia](id/09-troubleshooting.md)
 
 ## Start-up
 

@@ -1,4 +1,13 @@
+---
+title: "English"
+nav_order: 1
+has_children: true
+permalink: /
+---
+
 # Documentation
+
+> 🇮🇩 [Bahasa Indonesia](id/README.md)
 
 Start with **01**: it takes you from nothing to a live course site.
 

@@ -1,4 +1,12 @@
+---
+title: "Quick tutorial: from zero to a live course site"
+parent: "English"
+nav_order: 1
+---
+
 # Quick tutorial: from zero to a live course site
+
+> 🇮🇩 [Bahasa Indonesia](id/01-quick-deploy.md)
 
 About 30–45 minutes. You end with your own platform online at a Replit address (or your own domain), with sign-in
 working, one example course, and you as the admin. Payments, email and Discord are optional and can be added later

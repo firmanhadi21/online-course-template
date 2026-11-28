@@ -1,4 +1,12 @@
+---
+title: "Deploy on your own server"
+parent: "English"
+nav_order: 8
+---
+
 # Deploy on your own server
+
+> 🇮🇩 [Bahasa Indonesia](id/08-own-server.md)
 
 For a VPS (Ubuntu 24.04, 2 GB RAM is enough to start) instead of Replit. You get: PostgreSQL on the same machine,
 the API as a systemd service, and Caddy serving the web app with automatic HTTPS. About an hour.

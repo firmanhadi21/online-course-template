@@ -1,4 +1,12 @@
+---
+title: "Creating courses"
+parent: "English"
+nav_order: 3
+---
+
 # Creating courses
+
+> 🇮🇩 [Bahasa Indonesia](id/03-creating-courses.md)
 
 Everything is done in the browser, in the **creator workspace** (`/creator`). You need a creator or admin account:
 your email in `LEARNING_CONTENT_ADMIN_EMAILS` / `PLATFORM_ADMIN_EMAILS`, or the *Creator* role given in
@@ -28,7 +36,7 @@ Course ── title, descriptions, topic, level, duration, outcomes, access (fre
 
 ## Step by step
 
-1. **Creator → New course**. Fill title, short description (catalogue card), long description (course page), topic,
+1. **Creator → New draft**. Fill title, short description (catalogue card), long description (course page), topic,
    level, estimated time and 3–5 outcomes ("After this course you can …").
 2. **Access**: free or exclusive. **Featured** puts the course on the home page.
 3. **Add a module**, then lessons inside it:
@@ -41,7 +49,7 @@ Course ── title, descriptions, topic, level, duration, outcomes, access (fre
    a passing score in percent. Learners see their result; passing is recorded with their progress.
 5. **Course resources** (optional, below the editor): files (datasets, slides, PDFs) or links for learners with full
    access. Files need Replit App Storage.
-6. **Save draft** → **Preview** → **Publish**. Drafts are only visible in the creator workspace. The first time a
+6. **Save changes** keeps the course as a draft, visible only in the creator workspace; open it from there to check it. **Publish** makes it public (**Unpublish** takes it back). The first time a
    course is published, users who opted in get a "new course" email (if email is configured).
 
 ## Tips
@@ -56,7 +64,7 @@ Course ── title, descriptions, topic, level, duration, outcomes, access (fre
 ## Course data without the editor
 
 Courses are stored as one row per course in the `learning_content` table; modules and lessons are a JSON column.
-[`scripts/src/seed-example-course.ts`](../scripts/src/seed-example-course.ts) shows the exact structure and inserts
+[`scripts/src/seed-example-course.ts`](https://github.com/firmanhadi21/online-course-template/blob/main/scripts/src/seed-example-course.ts) shows the exact structure and inserts
 or updates a course by slug: copy it to import courses you write in code or generate from another system, then run it
 with `pnpm db:seed` (or `pnpm --filter @workspace/scripts exec tsx src/<your-file>.ts`).
 
