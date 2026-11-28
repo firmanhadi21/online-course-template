@@ -1,0 +1,38 @@
+modules = ["nodejs-24", "postgresql-16"]
+
+[deployment]
+router = "application"
+deploymentTarget = "autoscale"
+
+[deployment.postBuild]
+args = ["pnpm", "store", "prune"]
+env = { "CI" = "true" }
+
+[workflows]
+runButton = "Project"
+
+[agent]
+stack = "PNPM_WORKSPACE"
+expertMode = true
+
+[postMerge]
+path = "scripts/post-merge.sh"
+timeoutMs = 20000
+
+# Libraries for the headless browser used by the end-to-end tests (pnpm run test:e2e).
+[nix]
+channel = "stable-25_05"
+packages = ["glib", "nspr", "nss", "dbus", "atk", "at-spi2-atk", "xorg.libX11", "xorg.libXcomposite", "xorg.libXdamage", "xorg.libXext", "xorg.libXfixes", "xorg.libXrandr", "mesa", "xorg.libxcb", "libxkbcommon", "alsa-lib", "libgbm", "cups", "cairo", "pango", "nano"]
+
+# Non-secret settings. Fill these in for your platform (see .env.example for what each one does).
+# Secrets (Clerk keys, MIDTRANS_SERVER_KEY, RESEND_API_KEY, DISCORD_CLIENT_SECRET, DISCORD_BOT_TOKEN ...) go in
+# Replit's Secrets tab, never in this file.
+[userenv]
+
+[userenv.shared]
+LEARNING_CONTENT_ADMIN_EMAILS = "you@example.com"
+PLATFORM_ADMIN_EMAILS = "you@example.com"
+MIDTRANS_IS_PRODUCTION = "false"
+
+[userenv.production]
+LEARNING_PASS_PUBLIC_URL = "https://your-domain.example"

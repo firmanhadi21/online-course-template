@@ -1,0 +1,74 @@
+# ============================================================================
+# SECURITY: Minimum release age for npm packages (supply-chain attack defense)
+# ============================================================================
+#
+# Packages must be published for at least 1 day (1440 minutes) before install.
+# DO NOT DISABLE THIS SETTING or set it to 0. Use a narrow, temporary exception
+# only for an urgent security fix from a trusted publisher.
+#
+packages:
+  - artifacts/*
+  - lib/*
+  - lib/integrations/*
+  - scripts
+
+allowBuilds:
+  '@clerk/shared': false
+  esbuild: true
+
+autoInstallPeers: false
+
+catalog:
+  '@replit/vite-plugin-cartographer': ^0.5.21
+  '@replit/vite-plugin-dev-banner': ^0.1.1
+  '@replit/vite-plugin-runtime-error-modal': ^0.0.6
+  '@tailwindcss/vite': ^4.3.3
+  '@tanstack/react-query': ^5.90.21
+  '@types/node': ^25.3.3
+  '@types/react': ^19.2.0
+  '@types/react-dom': ^19.2.0
+  '@vitejs/plugin-react': ^5.0.4
+  class-variance-authority: ^0.7.1
+  clsx: ^2.1.1
+  drizzle-orm: ^0.45.2
+  framer-motion: ^12.23.24
+  lucide-react: ^0.545.0
+  react: 19.1.4
+  react-dom: 19.1.4
+  tailwind-merge: ^3.3.1
+  tailwindcss: ^4.1.14
+  tsx: ^4.21.0
+  vite: ^7.3.7
+  wouter: ^3.3.5
+  zod: ^3.25.76
+
+minimumReleaseAge: 1440
+
+minimumReleaseAgeExclude:
+  # Replit packages are trusted and exempt from the release-age check.
+  - '@replit/*'
+  - stripe-replit-sync
+
+onlyBuiltDependencies:
+  - '@swc/core'
+  - esbuild
+  - msw
+  - unrs-resolver
+
+overrides:
+  # drizzle-kit uses an older esbuild loader; use the maintained tsx loader.
+  '@esbuild-kit/esm-loader': npm:tsx@^4.21.0
+  # Platform binaries are kept so the template installs on Linux, macOS and Windows.
+  # Typography's latest release still pins the vulnerable 6.x parser.
+  '@tailwindcss/typography>postcss-selector-parser': 7.1.7
+  brace-expansion: 5.0.12
+  esbuild: 0.28.1
+  fast-uri: 3.1.9
+  js-yaml: 4.3.2
+  nanoid: 3.3.18
+# @hookform/resolvers 3.x declares no zod dependency, so its types followed whichever zod pnpm hoisted (zod 4
+# since the dependency update). Make it use the importing package's zod (3.25 in learnspace).
+packageExtensions:
+  '@hookform/resolvers@3':
+    peerDependencies:
+      zod: '*'

@@ -1,0 +1,3020 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: Progress
+    description: Account-backed learner progress
+  - name: Courses
+    description: Public hosted learning content
+  - name: Creator
+    description: Private course publishing workspace
+  - name: Administration
+    description: Restricted account administration
+  - name: Payments
+    description: Learning Pass checkout and payment status
+  - name: Blog
+    description: Public articles and short tutorials
+  - name: Workshops
+    description: Creator-managed workshops, webinars, and purchases
+  - name: Course videos
+    description: Lesson MP4 video uploads and playback
+paths:
+  /community/discord:
+    get:
+      operationId: getDiscordCommunity
+      tags: [Community]
+      responses:
+        "200":
+          description: Current member's Discord community access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscordCommunity"
+    delete:
+      operationId: disconnectDiscord
+      tags: [Community]
+      responses:
+        "200":
+          description: Disconnection recorded; role removal is retried if needed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscordCommunity"
+  /community/discord/connect:
+    post:
+      operationId: connectDiscord
+      tags: [Community]
+      responses:
+        "200":
+          description: Start account linking in this browser
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url:
+                    type: string
+  /community/discord/sync:
+    post:
+      operationId: syncDiscordCommunity
+      tags: [Community]
+      responses:
+        "200":
+          description: Refreshed membership access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscordCommunity"
+  /community/discord/callback:
+    get:
+      operationId: discordOAuthCallback
+      tags: [Community]
+      responses:
+        "303":
+          description: Return to the community page after a one-time OAuth callback
+  /admin/discord:
+    get:
+      operationId: listDiscordMembers
+      tags: [Administration]
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: number
+            multipleOf: 1
+            minimum: 1
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Discord setup and linked Learning Pass members
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscordAdministration"
+  /admin/discord/sync:
+    post:
+      operationId: syncDiscordMember
+      tags: [Administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiscordSyncTarget"
+      responses:
+        "200":
+          description: The member was checked against current entitlement
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    type: boolean
+  /admin/member-messages/test:
+    post:
+      operationId: sendMemberMessageTest
+      tags: [Admin]
+      summary: Send the current draft only to the administrator's verified primary email
+      description: Sends directly without creating a campaign, recipient queue, or bulk-send history entry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberMessageDraft"
+      responses:
+        "200":
+          description: Test email accepted by the provider, not a guarantee of inbox delivery
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberMessageTestReceipt"
+        "400":
+          description: Invalid draft
+        "401":
+          description: Sign-in required
+        "403":
+          description: Administrator access and a verified primary email required
+        "502":
+          description: Provider delivery failed or is uncertain; no campaign was queued
+        "503":
+          description: Sending disabled in development or not configured
+  /admin/member-messages:
+    get:
+      operationId: listMemberMessages
+      tags: [Admin]
+      responses:
+        "200":
+          description: Learning Pass audience and recent messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberMessageOverview"
+    post:
+      operationId: sendMemberMessage
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberMessageInput"
+      responses:
+        "202":
+          description: Message queued (or an existing identical request)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberMessageReceipt"
+        "400":
+          description: Invalid message
+        "409":
+          description: Request identifier already used for a different message
+        "503":
+          description: Sending disabled in development or not configured
+  /admin/course-announcements:
+    get:
+      tags: [Administration]
+      operationId: listAdminCourseAnnouncements
+      summary: Inspect first-publication announcement delivery state
+      parameters:
+        - name: page
+          in: query
+          schema: { type: number, multipleOf: 1, minimum: 1, maximum: 10000 }
+      responses:
+        "200":
+          description: Per-course counts and recent failures
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnnouncementOverview" }
+        "400":
+          description: Invalid page
+        "401":
+          description: Authentication required
+        "403":
+          description: Administrator access required
+  /admin/course-announcements/{courseId}/retry:
+    post:
+      tags: [Administration]
+      operationId: retryAdminCourseAnnouncement
+      summary: Retry up to 20 safe failed deliveries without resetting records
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: number, multipleOf: 1, minimum: 1, maximum: 2147483647 }
+      responses:
+        "200":
+          description: Retry results; concurrent workers may already have handled records
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnnouncementRetryResult" }
+        "400":
+          description: Invalid course ID
+        "401":
+          description: Authentication required
+        "403":
+          description: Administrator access required
+        "404":
+          description: Announcement not found
+        "409":
+          description: Course is no longer published
+        "503":
+          description: Sending disabled in the development workspace
+  /admin/users:
+    get:
+      tags: [Administration]
+      operationId: listAdminUsers
+      summary: Search locally provisioned user accounts
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 100 }
+        - name: page
+          in: query
+          schema: { type: number, multipleOf: 1, minimum: 1 }
+      responses:
+        "200":
+          description: Paginated user accounts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUsersPage"
+        "401":
+          description: Authentication required
+        "403":
+          description: Administrator access required
+  /admin/users/{userId}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Administration]
+      operationId: getAdminUser
+      summary: Inspect an account
+      responses:
+        "200":
+          description: Account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "404":
+          description: Account not found
+    patch:
+      tags: [Administration]
+      operationId: updateAdminUser
+      summary: Change an account's role or app access
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserChange"
+      responses:
+        "200":
+          description: Updated account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "400":
+          description: Invalid change
+        "403":
+          description: Administrator access required
+        "404":
+          description: Account not found
+        "409":
+          description: Self/bootstrapped admin changes are not permitted
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /config/features:
+    get:
+      operationId: getFeatureFlags
+      tags: [health]
+      summary: Optional features switched on by environment variables
+      description: >-
+        Tells the front end which optional integrations are configured on this server so it can hide their buttons.
+        payments = Midtrans (MIDTRANS_SERVER_KEY), discord = Discord community (DISCORD_* variables),
+        email = Resend sender (RESEND_FROM_EMAIL).
+      responses:
+        "200":
+          description: Feature flags
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeatureFlags"
+  /progress:
+    get:
+      tags: [Progress]
+      operationId: getLearnerProgress
+      summary: Get progress for the signed-in learner
+      responses:
+        "200":
+          description: Learner progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearnerProgress"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    put:
+      tags: [Progress]
+      operationId: mergeLearnerProgress
+      summary: Merge local progress into the signed-in learner account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LearnerProgress"
+      responses:
+        "200":
+          description: Canonical merged learner progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearnerProgress"
+        "400":
+          description: Invalid progress payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /courses:
+    get:
+      tags: [Courses]
+      operationId: listCourses
+      summary: List hosted courses and learning resources
+      description: Returns metadata-only catalogue entries. Access flags are personalized when the request has a valid Clerk session and otherwise reflect signed-out access.
+      parameters:
+        - in: query
+          name: sort
+          required: false
+          description: Use published to list newest first. Otherwise use the curated catalogue order.
+          schema:
+            type: string
+            enum: [published]
+      responses:
+        "200":
+          description: Hosted learning catalogue
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CourseSummary"
+  /creator/access:
+    get:
+      tags: [Creator]
+      operationId: getCreatorAccess
+      summary: Get creator workspace access for the signed-in user
+      responses:
+        "200":
+          description: Creator access status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorAccess"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /courses/{slug}:
+    get:
+      tags: [Courses]
+      operationId: getCourse
+      summary: Get one hosted course or learning resource
+      description: Anonymous requests receive a public syllabus. Signed-in learners receive full content when authorized, or the same safe syllabus marked locked when they lack exclusive access.
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Full hosted course content or a protected-field-free syllabus projection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseDetail"
+        "404":
+          description: Course not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /courses/{slug}/preview:
+    get:
+      tags: [Courses]
+      operationId: getCoursePreview
+      summary: Get the first module's chosen preview lesson
+      description: Returns the chosen preview lesson from the first module of a published free or exclusive course. Assessment data and learner progress are never included.
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Safe first-lesson preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseLessonPreview"
+        "403":
+          description: Exclusive course previews are not public
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Course or first lesson not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /courses/{slug}/lessons/{lessonSlug}/preview:
+    get:
+      tags: [Courses]
+      operationId: getCourseLessonPreview
+      summary: Get a chosen module preview lesson
+      description: Returns a lesson only when it is the one chosen preview for its module in a published free or exclusive course. Assessment data and learner progress are never included.
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: lessonSlug
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      responses:
+        "200":
+          description: Safe selected-lesson preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseLessonPreview"
+        "400":
+          description: Invalid lesson slug
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: Exclusive course previews are not public
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Course or selected lesson not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /creator/course-videos/{courseSlug}/{lessonSlug}/upload-url:
+    post:
+      tags: [Course videos]
+      operationId: createLessonVideoUploadUrl
+      summary: Create a short-lived upload URL for a lesson MP4 video
+      parameters:
+        - $ref: "#/components/parameters/VideoCourseSlug"
+        - $ref: "#/components/parameters/VideoLessonSlug"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LessonVideoUploadRequest"
+      responses:
+        "200":
+          description: Signed GCS upload URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LessonVideoUploadResponse"
+        "400":
+          description: Invalid video upload metadata or unsupported lesson
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: Content administrator access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Course or lesson not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /course-videos/{courseSlug}/{lessonSlug}:
+    parameters:
+      - $ref: "#/components/parameters/VideoCourseSlug"
+      - $ref: "#/components/parameters/VideoLessonSlug"
+    get:
+      tags: [Course videos]
+      operationId: getLessonVideo
+      summary: Stream a lesson MP4
+      description: Anyone can stream the chosen preview lesson of a published course. Other lessons require sign-in for a free course, or Learning Pass or creator access for an exclusive course.
+      responses:
+        "200":
+          description: Complete MP4 video
+          headers:
+            Accept-Ranges:
+              schema:
+                type: string
+            Content-Length:
+              schema:
+                type: number
+                multipleOf: 1
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+        "206":
+          description: Requested MP4 byte range
+          headers:
+            Accept-Ranges:
+              schema:
+                type: string
+            Content-Length:
+              schema:
+                type: number
+                multipleOf: 1
+            Content-Range:
+              schema:
+                type: string
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Lesson or video not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "416":
+          description: Requested byte range is not satisfiable
+          headers:
+            Content-Range:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    head:
+      tags: [Course videos]
+      operationId: headLessonVideo
+      summary: Get headers for a lesson MP4
+      description: Anyone can inspect the chosen preview lesson of a published course. Other lessons require sign-in for a free course, or Learning Pass or creator access for an exclusive course.
+      responses:
+        "200":
+          description: Complete MP4 headers
+          headers:
+            Accept-Ranges:
+              schema:
+                type: string
+            Content-Length:
+              schema:
+                type: number
+                multipleOf: 1
+        "206":
+          description: Requested MP4 byte range headers
+          headers:
+            Accept-Ranges:
+              schema:
+                type: string
+            Content-Length:
+              schema:
+                type: number
+                multipleOf: 1
+            Content-Range:
+              schema:
+                type: string
+        "404":
+          description: Lesson or video not found
+        "416":
+          description: Requested byte range is not satisfiable
+          headers:
+            Content-Range:
+              schema:
+                type: string
+  /payments/learning-pass/quote:
+    post:
+      tags: [Payments]
+      operationId: quoteLearningPass
+      summary: Calculate the server-authoritative Learning Pass price for a promo code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LearningPassPromoInput"
+      responses:
+        "200":
+          description: Learning Pass price in IDR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearningPassQuote"
+        "400":
+          description: Invalid promo code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Learning Pass already active
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /payments/learning-pass/checkout:
+    post:
+      tags: [Payments]
+      operationId: startLearningPassCheckout
+      summary: Start a Midtrans checkout for the Learning Pass
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LearningPassPromoInput"
+      responses:
+        "201":
+          description: Securely created Midtrans checkout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearningPassCheckout"
+        "400":
+          description: Invalid promo code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: The learner already has an active Learning Pass
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "503":
+          description: Checkout is temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /payments/learning-pass/status:
+    get:
+      tags: [Payments]
+      operationId: getLearningPassStatus
+      summary: Get the signed-in learner's Learning Pass entitlement status
+      responses:
+        "200":
+          description: Current Learning Pass entitlement status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearningPassStatus"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /payments/learning-pass/{orderId}:
+    get:
+      tags: [Payments]
+      operationId: getLearningPassPayment
+      summary: Get the current status of the signed-in learner's Learning Pass payment
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      responses:
+        "200":
+          description: Learning Pass payment status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearningPassPaymentStatus"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Payment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /payments/midtrans/notifications:
+    post:
+      tags: [Payments]
+      operationId: receiveMidtransNotification
+      summary: Receive a signed Midtrans payment notification
+      responses:
+        "204":
+          description: Notification processed
+        "400":
+          description: Invalid notification
+        "404":
+          description: Unknown order
+  /workshops:
+    get:
+      tags: [Workshops]
+      operationId: listWorkshops
+      summary: List published workshops by default, or webinars when requested
+      parameters:
+        - name: eventType
+          in: query
+          required: false
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/LiveEventType"
+            default: workshop
+      responses:
+        "200":
+          description: Published live-event catalogue
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkshopSummary"
+  /workshops/{slug}:
+    get:
+      tags: [Workshops]
+      operationId: getWorkshop
+      summary: Get one published live event with personalized access and pricing
+      parameters:
+        - $ref: "#/components/parameters/WorkshopSlug"
+      responses:
+        "200":
+          description: Live event detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkshopDetail"
+        "404":
+          description: Workshop not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /workshops/{slug}/reservation:
+    post:
+      tags: [Workshops]
+      operationId: reserveWebinar
+      summary: Reserve attendance for an accessible webinar
+      parameters:
+        - $ref: "#/components/parameters/WorkshopSlug"
+      responses:
+        "200":
+          description: Webinar reservation created or already present
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebinarReservation"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: Webinar access is restricted to Learning Pass members
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Webinar not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Webinar is closed for reservations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      tags: [Workshops]
+      operationId: cancelWebinarReservation
+      summary: Cancel the signed-in learner's webinar reservation
+      parameters:
+        - $ref: "#/components/parameters/WorkshopSlug"
+      responses:
+        "200":
+          description: Reservation cancellation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebinarReservation"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Webinar not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /payments/workshops/{slug}/checkout:
+    post:
+      tags: [Payments, Workshops]
+      operationId: startWorkshopCheckout
+      summary: Start a secure Midtrans checkout for a paid workshop
+      parameters:
+        - $ref: "#/components/parameters/WorkshopSlug"
+      responses:
+        "201":
+          description: Securely created Midtrans checkout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkshopCheckout"
+        "400":
+          description: The workshop is free or unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Purchase is already complete or payment is already active
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "503":
+          description: Checkout is temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /payments/workshops/{orderId}:
+    get:
+      tags: [Payments, Workshops]
+      operationId: getWorkshopPayment
+      summary: Get the signed-in learner's workshop payment status
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      responses:
+        "200":
+          description: Workshop payment status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkshopPaymentStatus"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Payment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /creator/workshops:
+    get:
+      tags: [Creator, Workshops]
+      operationId: listCreatorWorkshops
+      summary: List all creator live-event records
+      responses:
+        "200":
+          description: Creator workshop collection
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CreatorWorkshop"
+    post:
+      tags: [Creator, Workshops]
+      operationId: createCreatorWorkshop
+      summary: Create a workshop or webinar draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkshopInput"
+      responses:
+        "201":
+          description: Workshop created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorWorkshop"
+  /creator/workshops/{slug}:
+    get:
+      tags: [Creator, Workshops]
+      operationId: getCreatorWorkshop
+      summary: Get a workshop or webinar for editing
+      parameters:
+        - $ref: "#/components/parameters/WorkshopSlug"
+      responses:
+        "200":
+          description: Workshop record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorWorkshop"
+        "404":
+          description: Workshop not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    put:
+      tags: [Creator, Workshops]
+      operationId: updateCreatorWorkshop
+      summary: Update a workshop or webinar
+      parameters:
+        - $ref: "#/components/parameters/WorkshopSlug"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkshopInput"
+      responses:
+        "200":
+          description: Workshop updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorWorkshop"
+        "400":
+          description: Invalid workshop input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Workshop not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      tags: [Creator, Workshops]
+      operationId: deleteCreatorWorkshop
+      summary: Delete a workshop or webinar draft or unpublished record
+      parameters:
+        - $ref: "#/components/parameters/WorkshopSlug"
+      responses:
+        "204":
+          description: Workshop deleted
+        "404":
+          description: Workshop not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /blog:
+    get:
+      tags: [Blog]
+      operationId: listBlogPosts
+      summary: List published blog posts, optionally filtered by search text, topic, or tag
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Return only published posts whose title or excerpt contains this text
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 120
+        - name: topic
+          in: query
+          required: false
+          description: Return only published posts in this topic
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 120
+        - name: tag
+          in: query
+          required: false
+          description: Return only published posts with this tag
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 40
+      responses:
+        "200":
+          description: Published blog posts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BlogPostSummary"
+  /blog/{slug}/related:
+    get:
+      tags: [Blog]
+      operationId: getRelatedBlogPosts
+      summary: List published blog posts related to an article
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Published related blog posts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BlogPostSummary"
+        "404":
+          description: Blog post not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /blog/{slug}:
+    get:
+      tags: [Blog]
+      operationId: getBlogPost
+      summary: Get a published blog post
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Published blog post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlogPost"
+        "404":
+          description: Blog post not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /creator/learning-pass/grants:
+    get:
+      tags: [Creator]
+      operationId: listManualPassGrants
+      summary: List Learning Pass grants issued by a creator
+      responses:
+        "200":
+          description: Manual Learning Pass grants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ManualPassGrant"
+        "401":
+          description: Authentication required
+        "403":
+          description: Creator access required
+    post:
+      tags: [Creator]
+      operationId: createManualPassGrant
+      summary: Grant a Learning Pass to an existing verified account or invite a new one
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ManualPassGrantInput"
+      responses:
+        "201":
+          description: Granted immediately or invitation pending
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManualPassGrant"
+        "400":
+          description: Invalid email
+        "401":
+          description: Authentication required
+        "403":
+          description: Creator access required
+        "409":
+          description: Active pass or conflicting payment/invitation already exists
+        "503":
+          description: Invitation service unavailable
+  /creator/courses:
+    get:
+      tags: [Creator]
+      operationId: listCreatorCourses
+      summary: List every draft and published course
+      responses:
+        "200":
+          description: Creator course list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CreatorCourseSummary"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: Creator access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    post:
+      tags: [Creator]
+      operationId: createCreatorCourse
+      summary: Create a course or learning resource
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatorCourseInput"
+      responses:
+        "201":
+          description: Course created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorCourse"
+        "400":
+          description: Invalid course
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: Creator access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Slug already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /creator/blog:
+    get:
+      tags: [Creator]
+      operationId: listCreatorBlogPosts
+      summary: List every draft and published blog post
+      responses:
+        "200":
+          description: Creator blog post list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CreatorBlogPost"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: Creator access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    post:
+      tags: [Creator]
+      operationId: createCreatorBlogPost
+      summary: Create a blog post draft or published post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlogPostInput"
+      responses:
+        "201":
+          description: Blog post created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorBlogPost"
+        "400":
+          description: Invalid blog post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: Creator access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Slug already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /creator/blog/{slug}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Creator]
+      operationId: getCreatorBlogPost
+      summary: Get a draft or published blog post
+      responses:
+        "200":
+          description: Creator blog post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorBlogPost"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: Creator access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Blog post not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    put:
+      tags: [Creator]
+      operationId: updateCreatorBlogPost
+      summary: Save, publish, or unpublish a blog post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlogPostInput"
+      responses:
+        "200":
+          description: Blog post updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorBlogPost"
+        "400":
+          description: Invalid blog post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: Creator access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Blog post not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Slug already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      tags: [Creator]
+      operationId: deleteCreatorBlogPost
+      summary: Delete a blog post
+      responses:
+        "204":
+          description: Blog post deleted
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: Creator access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Blog post not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /creator/courses/{slug}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Creator]
+      operationId: getCreatorCourse
+      summary: Get a draft or published course
+      responses:
+        "200":
+          description: Creator course
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorCourse"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: Creator access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Course not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    put:
+      tags: [Creator]
+      operationId: updateCreatorCourse
+      summary: Save or publish a course
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatorCourseInput"
+      responses:
+        "200":
+          description: Course updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorCourse"
+        "400":
+          description: Invalid course
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: Creator access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Course not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Slug already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      tags: [Creator]
+      operationId: deleteCreatorCourse
+      summary: Delete a course
+      responses:
+        "204":
+          description: Course deleted
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: Creator access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Course not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /courses/{slug}/resources:
+    get:
+      tags: [Courses]
+      operationId: listCourseResources
+      summary: List files and external data links for an accessible published course
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Course files
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CourseResource"
+        "404":
+          description: Course not found or not accessible
+  /creator/courses/{slug}/resources:
+    get:
+      tags: [Creator]
+      operationId: listCreatorCourseResources
+      summary: List files and links attached to a draft or published course
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Course files
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CourseResource"
+        "401":
+          description: Authentication required
+        "403":
+          description: Creator access required
+        "404":
+          description: Course not found
+  /creator/courses/{slug}/resources/links:
+    post:
+      tags: [Creator]
+      operationId: createCourseResourceLink
+      summary: Add an external data link to a course
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourseResourceLinkInput"
+      responses:
+        "201":
+          description: Link added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseResource"
+        "400":
+          description: Invalid or unsafe link
+        "401":
+          description: Authentication required
+        "403":
+          description: Creator access required
+        "404":
+          description: Course not found
+  /creator/courses/{slug}/resources/upload-url:
+    post:
+      tags: [Creator]
+      operationId: requestCourseResourceUpload
+      summary: Request a private direct-upload URL for a course file
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourseResourceUploadInput"
+      responses:
+        "200":
+          description: Short-lived upload URL and pending resource ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseResourceUploadTicket"
+        "400":
+          description: Unsupported or invalid file
+        "401":
+          description: Authentication required
+        "403":
+          description: Creator access required
+        "404":
+          description: Course not found
+  /creator/courses/{slug}/resources/{resourceId}/complete:
+    post:
+      tags: [Creator]
+      operationId: completeCourseResourceUpload
+      summary: Confirm the uploaded object exists and make it available
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: resourceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Ready course file
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseResource"
+        "400":
+          description: Uploaded object missing or invalid
+        "401":
+          description: Authentication required
+        "403":
+          description: Creator access required
+        "404":
+          description: Course or upload not found
+  /creator/courses/{slug}/resources/{resourceId}:
+    delete:
+      tags: [Creator]
+      operationId: deleteCreatorCourseResource
+      summary: Remove a course file or link, and delete its stored object if any
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: resourceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: File removed
+        "401":
+          description: Authentication required
+        "403":
+          description: Creator access required
+        "404":
+          description: Course file not found
+  /course-resources/{resourceId}/download:
+    get:
+      tags: [Courses]
+      operationId: downloadCourseResource
+      summary: Download a file if the course is accessible
+      parameters:
+        - name: resourceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: File download
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: File not found or course not accessible
+components:
+  parameters:
+    VideoCourseSlug:
+      name: courseSlug
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 160
+        pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    VideoLessonSlug:
+      name: lessonSlug
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 160
+        pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    WorkshopSlug:
+      name: slug
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 160
+  schemas:
+    DiscordSyncTarget:
+      type: object
+      required: [userId]
+      properties:
+        userId:
+          type: string
+          maxLength: 240
+    DiscordCommunity:
+      type: object
+      required: [configured, syncEnabled, hasLearningPass, serverUrl, linked, disconnectPending, discordUsername, status, lastSyncedAt, lastError]
+      properties:
+        configured:
+          type: boolean
+        syncEnabled:
+          type: boolean
+        hasLearningPass:
+          type: boolean
+        serverUrl:
+          type: string
+        linked:
+          type: boolean
+        disconnectPending:
+          type: boolean
+        discordUsername:
+          type: [string, "null"]
+        status:
+          type: string
+          enum: [unlinked, pending, active, inactive, not_member, error, disconnecting]
+        lastSyncedAt:
+          type: [string, "null"]
+        lastError:
+          type: [string, "null"]
+    DiscordMember:
+      type: object
+      required: [userId, email, name, hasLearningPass, disabled, discordUsername, discordUserId, status, lastSyncedAt, lastError]
+      properties:
+        userId:
+          type: string
+        email:
+          type: [string, "null"]
+        name:
+          type: string
+        hasLearningPass:
+          type: boolean
+        disabled:
+          type: boolean
+        discordUsername:
+          type: string
+        discordUserId:
+          type: string
+        status:
+          type: string
+        lastSyncedAt:
+          type: [string, "null"]
+        lastError:
+          type: [string, "null"]
+    DiscordAdministration:
+      type: object
+      required: [configured, syncEnabled, setupReady, setupMessage, redirectUri, installUrl, serverUrl, total, page, pageSize, members]
+      properties:
+        configured:
+          type: boolean
+        syncEnabled:
+          type: boolean
+        setupReady:
+          type: boolean
+        setupMessage:
+          type: string
+        redirectUri:
+          type: string
+        installUrl:
+          type: string
+        serverUrl:
+          type: string
+        total:
+          type: number
+        page:
+          type: number
+        pageSize:
+          type: number
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiscordMember"
+    MemberMessageDraft:
+      type: object
+      additionalProperties: false
+      required: [subject, body]
+      properties:
+        subject: { type: string, minLength: 1, maxLength: 200 }
+        body: { type: string, minLength: 1, maxLength: 20000 }
+    MemberMessageTestReceipt:
+      type: object
+      required: [recipientEmail]
+      properties:
+        recipientEmail: { type: string }
+    MemberMessageInput:
+      type: object
+      required: [requestId, subject, body]
+      properties:
+        requestId:
+          type: string
+          pattern: '^[0-9a-fA-F-]{36}$'
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 200
+        body:
+          type: string
+          minLength: 1
+          maxLength: 20000
+    MemberMessageReceipt:
+      type: object
+      required: [id, recipients]
+      properties:
+        id: { type: string }
+        recipients: { type: number }
+    MemberMessageSummary:
+      type: object
+      required: [id, subject, body, createdAt, recipients, sent, pending, failed, suppressed, blocked]
+      properties:
+        id: { type: string }
+        subject: { type: string }
+        body: { type: string }
+        createdAt: { type: string }
+        recipients: { type: number }
+        sent: { type: number }
+        pending: { type: number }
+        failed: { type: number }
+        suppressed: { type: number }
+        blocked: { type: number }
+    MemberMessageOverview:
+      type: object
+      required: [audienceCount, sendingEnabled, items]
+      properties:
+        audienceCount: { type: number }
+        sendingEnabled: { type: boolean }
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MemberMessageSummary"
+    AnnouncementRecentError:
+      type: object
+      required: [userId, attemptedAt, message, retryable]
+      properties:
+        userId: { type: string }
+        attemptedAt: { type: [string, "null"] }
+        message: { type: string }
+        retryable: { type: boolean }
+    AnnouncementCourseSummary:
+      type: object
+      required: [courseId, title, slug, publishedAt, courseStatus, sent, pending, suppressed, failed, retryable, blocked, recentErrors]
+      properties:
+        courseId: { type: number, multipleOf: 1 }
+        title: { type: string }
+        slug: { type: string }
+        publishedAt: { type: string }
+        courseStatus: { type: string }
+        sent: { type: number, multipleOf: 1 }
+        pending: { type: number, multipleOf: 1 }
+        suppressed: { type: number, multipleOf: 1 }
+        failed: { type: number, multipleOf: 1 }
+        retryable: { type: number, multipleOf: 1 }
+        blocked: { type: number, multipleOf: 1 }
+        recentErrors:
+          type: array
+          items: { $ref: "#/components/schemas/AnnouncementRecentError" }
+    AnnouncementOverview:
+      type: object
+      required: [courses, page, pageSize, total, sendingEnabled]
+      properties:
+        courses:
+          type: array
+          items: { $ref: "#/components/schemas/AnnouncementCourseSummary" }
+        page: { type: number, multipleOf: 1 }
+        pageSize: { type: number, multipleOf: 1 }
+        total: { type: number, multipleOf: 1 }
+        sendingEnabled: { type: boolean }
+    AnnouncementRetryResult:
+      type: object
+      required: [sent, suppressed, failed]
+      properties:
+        sent: { type: number, multipleOf: 1 }
+        suppressed: { type: number, multipleOf: 1 }
+        failed: { type: number, multipleOf: 1 }
+    LessonVideoUploadRequest:
+      type: object
+      additionalProperties: false
+      required: [size, contentType]
+      properties:
+        size:
+          type: number
+          multipleOf: 1
+          minimum: 1
+          maximum: 104857600
+        contentType:
+          type: string
+          const: video/mp4
+    LessonVideoUploadResponse:
+      type: object
+      additionalProperties: false
+      required: [uploadUrl]
+      properties:
+        uploadUrl:
+          type: string
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    FeatureFlags:
+      type: object
+      additionalProperties: false
+      required: [payments, discord, email]
+      properties:
+        payments:
+          type: boolean
+        discord:
+          type: boolean
+        email:
+          type: boolean
+    QuizResult:
+      type: object
+      required:
+        - score
+        - total
+        - passed
+        - latestPassed
+        - bestScore
+        - attempts
+        - attemptIds
+        - lastAttemptAt
+      properties:
+        score:
+          type: number
+          minimum: 0
+        total:
+          type: number
+          minimum: 0
+        passed:
+          type: boolean
+        latestPassed:
+          type: boolean
+        bestScore:
+          type: number
+          minimum: 0
+        attempts:
+          type: number
+          minimum: 0
+        attemptIds:
+          type: array
+          items:
+            type: string
+        lastAttemptAt:
+          type: string
+    LearnerProgress:
+      type: object
+      required:
+        - completedLessons
+        - lessonUpdatedAt
+        - lastLesson
+        - lastLessonUpdatedAt
+        - quizResults
+      properties:
+        completedLessons:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        lessonUpdatedAt:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: string
+        lastLesson:
+          type: object
+          additionalProperties:
+            type: string
+        lastLessonUpdatedAt:
+          type: object
+          additionalProperties:
+            type: string
+        quizResults:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/QuizResult"
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+    KnowledgeCheck:
+      type: object
+      required: [id, question, options, correctAnswer, explanation]
+      properties:
+        id:
+          type: string
+        question:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctAnswer:
+          type: number
+          minimum: 0
+          multipleOf: 1
+        explanation:
+          type: string
+    ModuleQuiz:
+      type: object
+      required: [title, description, questions]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        passingScore:
+          type: number
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/KnowledgeCheck"
+    Lesson:
+      type: object
+      required: [slug, title, duration, summary, content]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        duration:
+          type: string
+        summary:
+          type: string
+        content:
+          type: string
+        youtubeUrl:
+          type: string
+          description: Optional YouTube video URL shown above the lesson content.
+        knowledgeChecks:
+          type: array
+          items:
+            $ref: "#/components/schemas/KnowledgeCheck"
+    Module:
+      type: object
+      required: [id, title, lessons]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        previewLessonSlug:
+          type: string
+          description: Creator-selected public preview lesson slug for this module. When omitted, the existing default selection applies.
+        isFree:
+          type: boolean
+          description: In an exclusive course, every lesson in this module is open to any signed-in user, without a Learning Pass.
+        isLocked:
+          type: boolean
+          description: Only in a partial course detail. The module is locked; its lessons carry no content and it has no quiz.
+        lessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lesson"
+        quiz:
+          $ref: "#/components/schemas/ModuleQuiz"
+    CourseAccessLevel:
+      type: string
+      enum: [free, exclusive]
+    LearningPassPromoInput:
+      type: object
+      properties:
+        promoCode:
+          type: string
+          minLength: 1
+          maxLength: 32
+    LearningPassQuote:
+      type: object
+      required: [standardAmount, discountAmount, amount, currency]
+      properties:
+        standardAmount:
+          type: number
+          multipleOf: 1
+        discountAmount:
+          type: number
+          multipleOf: 1
+        amount:
+          type: number
+          multipleOf: 1
+        currency:
+          type: string
+        promoCode:
+          type: ["string", "null"]
+    LearningPassCheckout:
+      type: object
+      required: [orderId, redirectUrl, amount, discountAmount]
+      properties:
+        orderId:
+          type: string
+        redirectUrl:
+          type: string
+        amount:
+          type: number
+          multipleOf: 1
+        discountAmount:
+          type: number
+          multipleOf: 1
+    ManualPassGrantInput:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          minLength: 3
+          maxLength: 320
+    ManualPassGrant:
+      type: object
+      required: [id, email, status, createdAt, activatedAt]
+      properties:
+        id:
+          type: number
+          multipleOf: 1
+        email:
+          type: string
+        status:
+          type: string
+          enum: [pending, active]
+        createdAt:
+          type: string
+        activatedAt:
+          type: ["string", "null"]
+    LearningPassStatus:
+      type: object
+      required: [hasAccess]
+      properties:
+        hasAccess:
+          type: boolean
+    CreatorAccess:
+      type: object
+      required: [isCreator, isAdmin]
+      properties:
+        isCreator:
+          type: boolean
+        isAdmin:
+          type: boolean
+    AdminUser:
+      type: object
+      required: [id, email, firstName, lastName, role, roleSource, disabledAt, createdAt, hasLearningPass, learningPassProvider, canManage]
+      properties:
+        id: { type: string }
+        email: { type: ["string", "null"] }
+        firstName: { type: ["string", "null"] }
+        lastName: { type: ["string", "null"] }
+        role: { type: string, enum: [learner, creator, admin] }
+        roleSource: { type: string, enum: [assigned, inherited, bootstrap] }
+        disabledAt: { type: ["string", "null"] }
+        createdAt: { type: string }
+        hasLearningPass: { type: boolean }
+        learningPassProvider: { type: ["string", "null"] }
+        canManage: { type: boolean }
+    AdminUsersPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUser"
+        page: { type: number, multipleOf: 1 }
+        pageSize: { type: number, multipleOf: 1 }
+        total: { type: number, multipleOf: 1 }
+    AdminUserChange:
+      type: object
+      properties:
+        role: { type: string, enum: [learner, creator, admin] }
+        disabled: { type: boolean }
+    LearningPassPaymentState:
+      type: string
+      enum: [pending, paid, failed]
+    LearningPassPaymentStatus:
+      type: object
+      required: [orderId, status, hasAccess]
+      properties:
+        orderId:
+          type: string
+        status:
+          $ref: "#/components/schemas/LearningPassPaymentState"
+        hasAccess:
+          type: boolean
+    LiveEventType:
+      type: string
+      enum: [workshop, webinar]
+    LiveEventAccessType:
+      type: string
+      enum: [free, paid, member_only]
+    WorkshopPricingType:
+      type: string
+      enum: [free, paid]
+    WorkshopAvailability:
+      type: string
+      enum: [available, upcoming, closed]
+    WorkshopStatus:
+      type: string
+      enum: [draft, published]
+    WorkshopInput:
+      type: object
+      required: [slug, title, shortDescription, description, format, eventType, pricingType, accessType, price, availability, capacity, scheduledAt, hostName, meetingUrl, meetingDetails, status]
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 160
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 240
+        shortDescription:
+          type: string
+          minLength: 1
+          maxLength: 500
+        description:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        format:
+          type: string
+          minLength: 1
+          maxLength: 120
+        eventType:
+          $ref: "#/components/schemas/LiveEventType"
+        pricingType:
+          $ref: "#/components/schemas/WorkshopPricingType"
+        accessType:
+          $ref: "#/components/schemas/LiveEventAccessType"
+        price:
+          type: number
+          multipleOf: 1
+          minimum: 0
+          maximum: 100000000
+        availability:
+          $ref: "#/components/schemas/WorkshopAvailability"
+        capacity:
+          type: number
+          multipleOf: 1
+          minimum: 1
+          maximum: 100000
+          nullable: true
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+        hostName:
+          type: string
+          maxLength: 240
+          nullable: true
+        meetingUrl:
+          type: string
+          maxLength: 1000
+          nullable: true
+        meetingDetails:
+          type: string
+          maxLength: 10000
+          nullable: true
+        status:
+          $ref: "#/components/schemas/WorkshopStatus"
+    WorkshopSummary:
+      type: object
+      required: [slug, title, shortDescription, format, eventType, pricingType, accessType, standardPrice, discountedPrice, discountPercent, hasLearningPassDiscount, availability, capacity, scheduledAt, hostName, meetingUrl, meetingDetails, hasAccess, isLocked, isPurchased]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        shortDescription:
+          type: string
+        format:
+          type: string
+        eventType:
+          $ref: "#/components/schemas/LiveEventType"
+        pricingType:
+          $ref: "#/components/schemas/WorkshopPricingType"
+        accessType:
+          $ref: "#/components/schemas/LiveEventAccessType"
+        standardPrice:
+          type: number
+          multipleOf: 1
+        discountedPrice:
+          type: number
+          multipleOf: 1
+        discountPercent:
+          type: number
+          multipleOf: 1
+        hasLearningPassDiscount:
+          type: boolean
+        availability:
+          $ref: "#/components/schemas/WorkshopAvailability"
+        capacity:
+          type: number
+          multipleOf: 1
+          nullable: true
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+        hostName:
+          type: string
+          nullable: true
+        meetingUrl:
+          type: string
+          nullable: true
+        meetingDetails:
+          type: string
+          nullable: true
+        hasAccess:
+          type: boolean
+        isLocked:
+          type: boolean
+        isPurchased:
+          type: boolean
+    WorkshopDetail:
+      allOf:
+        - $ref: "#/components/schemas/WorkshopSummary"
+        - type: object
+          required: [description, isReserved]
+          properties:
+            description:
+              type: string
+            isReserved:
+              type: boolean
+    CreatorWorkshop:
+      allOf:
+        - $ref: "#/components/schemas/WorkshopDetail"
+        - type: object
+          required: [status, createdAt, updatedAt, attendeeCount]
+          properties:
+            status:
+              $ref: "#/components/schemas/WorkshopStatus"
+            createdAt:
+              type: string
+            updatedAt:
+              type: string
+            attendeeCount:
+              type: number
+              multipleOf: 1
+    WebinarReservation:
+      type: object
+      required: [isReserved, reservedAt]
+      properties:
+        isReserved:
+          type: boolean
+        reservedAt:
+          type: string
+          format: date-time
+          nullable: true
+    WorkshopCheckout:
+      type: object
+      required: [orderId, redirectUrl]
+      properties:
+        orderId:
+          type: string
+        redirectUrl:
+          type: string
+    WorkshopPaymentState:
+      type: string
+      enum: [pending, paid, failed]
+    WorkshopPaymentStatus:
+      type: object
+      required: [orderId, workshopSlug, workshopTitle, status, standardAmount, discountAmount, amount]
+      properties:
+        orderId:
+          type: string
+        workshopSlug:
+          type: string
+        workshopTitle:
+          type: string
+        status:
+          $ref: "#/components/schemas/WorkshopPaymentState"
+        standardAmount:
+          type: number
+          multipleOf: 1
+        discountAmount:
+          type: number
+          multipleOf: 1
+        amount:
+          type: number
+          multipleOf: 1
+    CourseSummary:
+      type: object
+      required: [slug, title, shortDescription, description, type, topic, language, difficulty, estimatedTime, outcomes, featured, accent, accessLevel, hasAccess, isLocked]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        shortDescription:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+        topic:
+          type: string
+        language:
+          type: string
+        difficulty:
+          type: string
+        estimatedTime:
+          type: string
+        outcomes:
+          type: array
+          items:
+            type: string
+        featured:
+          type: boolean
+        accent:
+          type: string
+        accessLevel:
+          $ref: "#/components/schemas/CourseAccessLevel"
+        hasAccess:
+          type: boolean
+        isLocked:
+          type: boolean
+    SyllabusLesson:
+      type: object
+      additionalProperties: false
+      required: [slug, title, duration, summary]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        duration:
+          type: string
+        summary:
+          type: string
+    CourseLessonPreview:
+      type: object
+      additionalProperties: false
+      required: [courseSlug, lesson]
+      properties:
+        courseSlug:
+          type: string
+        lesson:
+          type: object
+          additionalProperties: false
+          required: [slug, title, duration, summary, content]
+          properties:
+            slug:
+              type: string
+            title:
+              type: string
+            duration:
+              type: string
+            summary:
+              type: string
+            content:
+              type: string
+            youtubeUrl:
+              type: string
+    SyllabusModule:
+      type: object
+      additionalProperties: false
+      required: [id, title, lessons]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        previewLessonSlug:
+          type: string
+          description: The one public preview lesson in this module of a published course.
+        isFree:
+          type: boolean
+          description: Every lesson in this module opens for any signed-in user, without a Learning Pass.
+        lessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyllabusLesson"
+    PublicCourseSyllabus:
+      type: object
+      additionalProperties: false
+      required: [slug, title, shortDescription, description, type, topic, language, difficulty, estimatedTime, outcomes, featured, accent, accessLevel, hasAccess, isLocked, contentState, modules]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        shortDescription:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+        topic:
+          type: string
+        language:
+          type: string
+        difficulty:
+          type: string
+        estimatedTime:
+          type: string
+        outcomes:
+          type: array
+          items:
+            type: string
+        featured:
+          type: boolean
+        accent:
+          type: string
+        accessLevel:
+          $ref: "#/components/schemas/CourseAccessLevel"
+        hasAccess:
+          type: boolean
+        isLocked:
+          type: boolean
+        contentState:
+          type: string
+          enum: [public, locked]
+        modules:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyllabusModule"
+    FullCourse:
+      type: object
+      additionalProperties: false
+      required: [slug, title, shortDescription, description, type, topic, language, difficulty, estimatedTime, outcomes, featured, accent, accessLevel, hasAccess, isLocked, contentState, modules]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        shortDescription:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+        topic:
+          type: string
+        language:
+          type: string
+        difficulty:
+          type: string
+        estimatedTime:
+          type: string
+        outcomes:
+          type: array
+          items:
+            type: string
+        featured:
+          type: boolean
+        accent:
+          type: string
+        accessLevel:
+          $ref: "#/components/schemas/CourseAccessLevel"
+        hasAccess:
+          type: boolean
+        isLocked:
+          type: boolean
+        contentState:
+          type: string
+          enum: [full]
+        modules:
+          type: array
+          items:
+            $ref: "#/components/schemas/Module"
+    PartialCourse:
+      type: object
+      additionalProperties: false
+      description: A signed-in user without a Learning Pass in an exclusive course with free modules. Free modules are complete; the others have isLocked and lessons without content.
+      required: [slug, title, shortDescription, description, type, topic, language, difficulty, estimatedTime, outcomes, featured, accent, accessLevel, hasAccess, isLocked, contentState, modules]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        shortDescription:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+        topic:
+          type: string
+        language:
+          type: string
+        difficulty:
+          type: string
+        estimatedTime:
+          type: string
+        outcomes:
+          type: array
+          items:
+            type: string
+        featured:
+          type: boolean
+        accent:
+          type: string
+        accessLevel:
+          $ref: "#/components/schemas/CourseAccessLevel"
+        hasAccess:
+          type: boolean
+        isLocked:
+          type: boolean
+        contentState:
+          type: string
+          enum: [partial]
+        modules:
+          type: array
+          items:
+            $ref: "#/components/schemas/Module"
+    CourseDetail:
+      oneOf:
+        - $ref: "#/components/schemas/PublicCourseSyllabus"
+        - $ref: "#/components/schemas/FullCourse"
+        - $ref: "#/components/schemas/PartialCourse"
+      discriminator:
+        propertyName: contentState
+    CreatorCourseStatus:
+      type: string
+      enum: [draft, published]
+    CreatorCourseSummary:
+      type: object
+      required: [slug, title, shortDescription, type, topic, language, difficulty, featured, accessLevel, status, sortOrder, updatedAt]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        shortDescription:
+          type: string
+        type:
+          type: string
+        topic:
+          type: string
+        language:
+          type: string
+        difficulty:
+          type: string
+        featured:
+          type: boolean
+        accessLevel:
+          $ref: "#/components/schemas/CourseAccessLevel"
+        status:
+          $ref: "#/components/schemas/CreatorCourseStatus"
+        sortOrder:
+          type: number
+          multipleOf: 1
+        updatedAt:
+          type: string
+          format: date-time
+    CreatorCourse:
+      type: object
+      required: [slug, title, shortDescription, description, type, topic, language, difficulty, estimatedTime, outcomes, featured, accent, accessLevel, modules, status, sortOrder, updatedAt]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        shortDescription:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+        topic:
+          type: string
+        language:
+          type: string
+        difficulty:
+          type: string
+        estimatedTime:
+          type: string
+        outcomes:
+          type: array
+          items:
+            type: string
+        featured:
+          type: boolean
+        accent:
+          type: string
+        accessLevel:
+          $ref: "#/components/schemas/CourseAccessLevel"
+        modules:
+          type: array
+          items:
+            $ref: "#/components/schemas/Module"
+        status:
+          $ref: "#/components/schemas/CreatorCourseStatus"
+        sortOrder:
+          type: number
+          multipleOf: 1
+        updatedAt:
+          type: string
+          format: date-time
+    CreatorCourseInput:
+      type: object
+      required: [slug, title, shortDescription, description, type, topic, language, difficulty, estimatedTime, outcomes, featured, accent, accessLevel, modules, status, sortOrder]
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 160
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 240
+        shortDescription:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          minLength: 1
+        topic:
+          type: string
+          minLength: 1
+        language:
+          type: string
+          minLength: 1
+        difficulty:
+          type: string
+          minLength: 1
+        estimatedTime:
+          type: string
+          minLength: 1
+        outcomes:
+          type: array
+          items:
+            type: string
+        featured:
+          type: boolean
+        accent:
+          type: string
+          minLength: 1
+        accessLevel:
+          $ref: "#/components/schemas/CourseAccessLevel"
+        modules:
+          type: array
+          items:
+            $ref: "#/components/schemas/Module"
+        status:
+          $ref: "#/components/schemas/CreatorCourseStatus"
+        sortOrder:
+          type: number
+          multipleOf: 1
+    BlogPostStatus:
+      type: string
+      enum: [draft, published]
+    BlogPostSummary:
+      type: object
+      required: [slug, title, excerpt, topic, tags, author, readingTime, coverImage, publishedAt]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        excerpt:
+          type: string
+        topic:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        author:
+          type: string
+        readingTime:
+          type: string
+        coverImage:
+          type: [string, "null"]
+        publishedAt:
+          type: string
+          format: date-time
+    BlogPost:
+      allOf:
+        - $ref: "#/components/schemas/BlogPostSummary"
+        - type: object
+          required: [body]
+          properties:
+            body:
+              type: string
+    CreatorBlogPost:
+      type: object
+      required: [slug, title, excerpt, body, topic, tags, author, readingTime, coverImage, status, publishedAt, createdAt, updatedAt]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        excerpt:
+          type: string
+        body:
+          type: string
+        topic:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        author:
+          type: string
+        readingTime:
+          type: string
+        coverImage:
+          type: [string, "null"]
+        status:
+          $ref: "#/components/schemas/BlogPostStatus"
+        publishedAt:
+          type: [string, "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    BlogPostInput:
+      type: object
+      required: [slug, title, excerpt, body, topic, tags, author, readingTime, coverImage, status]
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 160
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 240
+        excerpt:
+          type: string
+          maxLength: 600
+        body:
+          type: string
+          maxLength: 50000
+        topic:
+          type: string
+          minLength: 1
+          maxLength: 120
+        tags:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+        author:
+          type: string
+          minLength: 1
+          maxLength: 120
+        readingTime:
+          type: string
+          minLength: 1
+          maxLength: 40
+        coverImage:
+          type: [string, "null"]
+          maxLength: 2000
+        status:
+          $ref: "#/components/schemas/BlogPostStatus"
+    CourseResource:
+      type: object
+      required: [id, title, description, kind, fileName, sizeBytes, status, createdAt, downloadUrl, externalUrl]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        kind:
+          type: string
+          enum: [file, link]
+        fileName:
+          type: [string, "null"]
+        sizeBytes:
+          type: [number, "null"]
+          multipleOf: 1
+        status:
+          type: string
+          enum: [pending, ready]
+        createdAt:
+          type: string
+          format: date-time
+        downloadUrl:
+          type: [string, "null"]
+        externalUrl:
+          type: [string, "null"]
+    CourseResourceLinkInput:
+      type: object
+      additionalProperties: false
+      required: [title, externalUrl]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 240
+        description:
+          type: string
+          maxLength: 1000
+        externalUrl:
+          type: string
+          minLength: 1
+          maxLength: 2048
+    CourseResourceUploadInput:
+      type: object
+      additionalProperties: false
+      required: [title, fileName, sizeBytes]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 240
+        description:
+          type: string
+          maxLength: 1000
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        sizeBytes:
+          type: number
+          multipleOf: 1
+          minimum: 1
+          maximum: 262144000
+    CourseResourceUploadTicket:
+      type: object
+      required: [id, uploadUrl]
+      properties:
+        id:
+          type: string
+        uploadUrl:
+          type: string

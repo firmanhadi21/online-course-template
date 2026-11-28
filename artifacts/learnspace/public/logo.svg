@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80" role="img" aria-labelledby="title">
+  <title id="title">Logo</title>
+  <!-- Placeholder logo for the template: replace this file with your own, then bump site.logo.version in
+       lib/site-config/site.config.ts so browsers fetch the new file. -->
+  <rect x="4" y="12" width="56" height="56" rx="14" fill="#FF3C00"/>
+  <path d="M20 30 L32 24 L44 30 L32 36 Z" fill="#fff"/>
+  <path d="M24 34 V44 C24 48 40 48 40 44 V34 L32 38 Z" fill="#fff"/>
+  <text x="76" y="54" font-family="Inter, system-ui, sans-serif" font-size="34" font-weight="700" fill="currentColor">Kursusku</text>
+</svg>

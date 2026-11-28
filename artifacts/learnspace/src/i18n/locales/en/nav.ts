@@ -1,0 +1,36 @@
+import type { Shape } from "../shape";
+import type { nav as Id } from "../id/nav";
+
+/** English strings for the "nav" area. Same keys as ../id/nav.ts (TypeScript checks this). */
+export const nav: Shape<typeof Id> = {
+  homeAria: "{site} — Home",
+  catalog: "Catalogue",
+  blog: "Blog",
+  workshops: "Workshops",
+  webinars: "Webinars",
+  community: "Community",
+  learningPass: "Learning Pass",
+  syncing: "Syncing progress…",
+  offline: "Saved offline",
+  synced: "Progress synced",
+  syncedFor: "Progress synced for {name}",
+  profile: "Profile",
+  creator: "Creator",
+  logout: "Sign out",
+  login: "Sign in",
+  startLearning: "Start learning",
+  footerNavigation: "Navigation",
+  footerResources: "Resources",
+  footerWorkshops: "Workshops and training",
+  footerExternal: "Links",
+  copyright: "© {year} {owner}. All rights reserved.",
+  privacy: "Privacy Policy",
+  terms: "Terms and Conditions",
+  madeWithCare: "Made with care.",
+  exploreCatalog: "Browse the catalogue",
+  seeWorkshops: "See workshops",
+  continueLearning: "Continue learning",
+  featuredTopics: "Featured topics",
+  featuredTopicsBody: "Courses and intensive workshops to build your skills.",
+  fullCatalog: "See the full catalogue",
+};

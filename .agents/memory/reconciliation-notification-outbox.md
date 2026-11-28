@@ -1,0 +1,10 @@
+---
+name: Notifications triggered by a background reconciliation sweep
+description: Why a background job that emails/notifies users on a state transition needs a persisted outbox, not a fire-and-forget call.
+---
+
+- When a periodic background sweep (not a live webhook, not a user's own page visit) is the one causing a state transition that should notify someone, do not send the notification inline in the same pass with failures just logged and swallowed.
+- **Why:** if the row that caused the transition no longer matches the sweep's "needs reconciling" query once its status changes (e.g. it flipped to a terminal "paid"/"done" state), a swallowed send failure is permanently unrecoverable -- the row will never be revisited.
+- **How to apply:** persist the "a notification is owed" fact as a flag set atomically in the same transaction as the state transition, and a separate "delivered" flag set only once a send actually succeeds (guarded for idempotency). Run a delivery pass over all due-but-undelivered rows on every tick, independent of what the sweep found that tick, so a previously failed send keeps retrying until it succeeds. Also treat "no recipient contact info on file" as a failure to retry, not a success -- don't let a missing email/phone silently clear the outbox entry.
+- A batch-limited delivery pass ordered only by "due since" lets one persistently-failing old row (e.g. a misconfigured sender) occupy every batch forever, starving newer rows that would otherwise succeed. Also stamp a separate "last attempted at" timestamp on every attempt (success or failure) and order the batch by attempted-yet ascending / least-recently-attempted first, so failing rows sink behind fresher ones instead of blocking them.
+- Buyer payment confirmations and admin payment alerts are separate obligations with separate recipients and delivery state. A successful registration always owes the buyer a confirmation at the verified email stored for that paying account; admin allowlists must never replace the buyer recipient.

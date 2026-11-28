@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Course Platform"
+description = "Online courses, quizzes, Learning Pass, workshops and webinars."
+version = "1.0.0"
+id = "artifacts/learnspace"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24187
+
+[services.development]
+run = "pnpm --filter @workspace/learnspace run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/learnspace", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/learnspace/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24187"
+BASE_PATH = "/"

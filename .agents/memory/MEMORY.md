@@ -1,0 +1,28 @@
+- [Navigation-safe learner progress](navigation-safe-progress.md) — persist local progress before routing; earned assessment passes remain monotonic across retries.
+- [Account progress ownership](account-progress-ownership.md) — claim anonymous progress locally before network sync so offline account switches cannot leak it.
+- [Clerk browser test tickets](clerk-browser-test-tickets.md) — consume backend sign-in tickets through the mounted Clerk auth route, not a general public page.
+- [Creator publishing guardrails](creator-publishing-guardrails.md) — creator access requires verified Clerk identity; sanitize lesson HTML before validating and persisting.
+- [Payment order uncertainty](payment-order-uncertainty.md) — ambiguous provider creates must block retries until reconciled; callback destinations must be server-owned.
+- [Manual pass grant safety](manual-pass-grant-safety.md) — invite attempts stay non-claimable until confirmed; verified admin claims must survive unrelated payment refunds.
+- [Bundled API tests](bundled-api-tests.md) — run bundled server integration tests in production mode to avoid Pino worker path failures.
+- [Standalone API typecheck](standalone-api-typecheck.md) — build referenced workspace declarations before checking API sources.
+- [OpenAPI integer fields vs zod version](openapi-integer-zod-version.md) — declare integers as number+multipleOf:1, not type:integer, to avoid a generated-client crash.
+- [OpenAPI URI fields vs zod version](openapi-uri-zod-version.md) — avoid format:uri while generated Zod targets v3; validate HTTP(S) URLs server-side.
+- [Orval mixed parameter collision](orval-mixed-parameter-collision.md) — a single operation with path and query params can generate conflicting Params exports.
+- [Route-level webhook fetch mocking](route-level-webhook-fetch-mocking.md) — capture the real fetch before overriding globalThis.fetch to stub an outbound provider call in an HTTP route test.
+- [Resend email connector](resend-email-connector.md) — send directly with RESEND_API_KEY, or via `@replit/connectors-sdk` proxy("resend","/emails") on Replit; require an explicit verified sender, never silently default to the account-owner-only domain.
+- [Reconciliation notification outbox](reconciliation-notification-outbox.md) — a sweep-triggered notification needs a persisted due/notified flag pair with a retry pass, not an inline fire-and-forget send.
+- [Clerk email capture](clerk-email-capture.md) — capture the verified Clerk email at user provisioning time; downstream notification features silently break without it.
+- [Orval Headers iteration](orval-headers-iteration.md) — Orval-generated React clients require DOM iterable typings because generated request helpers iterate Headers.
+- [Course and workshop access model](course-workshop-access-model.md) — exclusive courses are Learning Pass-only; workshops are separate products with their own prices and registration.
+- [Scheduled-event reminder identity](scheduled-event-reminder-identity.md) — reminders belong to a scheduled occurrence; rescheduling, cancellation, and concurrent delivery must preserve that boundary.
+- [Replit Git merge behavior](replit-git-merges.md) — conflict staging can trigger an automatic merge commit; verify ancestry and treat shell Git authentication separately.
+- [App Storage environments](app-storage-environments.md) — buckets are shared by dev and published versions of one app; protect an existing default when provisioning.
+- [Module preview access boundary](module-preview-boundary.md) — align public lesson previews with video GET/HEAD access; never share-cache signed-in-only video.
+- [Bootstrap admin identity](bootstrap-admin-identity.md) — protect bootstrap admins by current verified Clerk identity, not a cached account email; recheck authority during writes.
+- [External course data links](external-course-data-links.md) — course access controls link discovery, not the destination; keep remote URLs separate from private stored files.
+- [New-course announcements](course-publication-emails.md) — announce first publication to existing users, honor course-update preferences, and avoid retroactive catalog emails.
+- [Catalogue ordering](catalogue-ordering.md) — newest publication first in both landing and full catalogues, including after login.
+- [Member message safety](member-message-safety.md) — active Learning Pass audience, separate opt-out, production-only dispatch and bounded retries.
+- [pnpm catalog remediation](pnpm-catalog-remediation.md) — explicitly update catalog packages and inspect resolved versions; pnpm can retain an old resolution after a catalog range edit.
+- [Discord community access](discord-community-access.md) — sync a dedicated role with active Learning Pass membership, and preserve unrelated access.
